@@ -1,7 +1,7 @@
 # NametagEditX
 
-![MC Version](https://img.shields.io/badge/Minecraft-1.21.4-green.svg)
-![JDK](https://img.shields.io/badge/JDK-21-blue.svg)
+![MC Version](https://img.shields.io/badge/Minecraft-26.2-green.svg)
+![JDK](https://img.shields.io/badge/JDK-25-blue.svg)
 [![NametagEditAPI](https://img.shields.io/badge/NTE-Developer%20API-ff69b4.svg)](https://github.com/Warriorrrr/NametagEditX/blob/main/documentation/Developers.creole)
 
 This is a fork of [NametagEdit](https://github.com/sgtcaze/NametagEdit), originally developed by sgtcaze & Corey. It contains a bunch of extra features over the original:
