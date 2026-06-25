@@ -5,11 +5,12 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentIteratorType;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.Style;
-import net.minecraft.ChatFormatting;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Team;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.scores.TeamColor;
 import org.jetbrains.annotations.Unmodifiable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -22,6 +23,7 @@ import java.util.Optional;
  * to keep track of the current members of a Team, and
  * is responsible for
  */
+@NullMarked
 public class FakeTeam extends PlayerTeam {
 
     private final String name;
@@ -29,8 +31,14 @@ public class FakeTeam extends PlayerTeam {
     private Component suffix;
     private boolean visible = true;
 
-    private ChatFormatting computedNameFormatting = ChatFormatting.RESET;
-    private NamedTextColor nameFormattingOverride = null;
+    // Fields from PlayerTeam that we need to override
+    private boolean seeFriendlyInvisibles;
+    private boolean allowFriendlyFire;
+    private Team.Visibility deathMessageVisibility = Visibility.ALWAYS;
+    private Team.CollisionRule collisionRule = CollisionRule.ALWAYS;
+
+    private @Nullable TeamColor computedNameFormatting = null;
+    private @Nullable NamedTextColor nameFormattingOverride = null;
 
     // Both used for similarity checks
     private final String usedPlayerName; // The name used for generating this teams' full name
@@ -48,7 +56,7 @@ public class FakeTeam extends PlayerTeam {
         setSuffix(suffix);
     }
 
-    public static FakeTeam create(@NotNull String player, Component prefix, Component suffix, int sortPriority) {
+    public static FakeTeam create(String player, Component prefix, Component suffix, int sortPriority) {
         Objects.requireNonNull(player, "player");
 
         String generatedName = "NT_team_" + getNameFromInput(sortPriority) + "_player_" + player.toLowerCase(Locale.ROOT);
@@ -57,7 +65,7 @@ public class FakeTeam extends PlayerTeam {
         return new FakeTeam(generatedName, player, sortPriority, prefix, suffix);
     }
 
-    public void addMember(final @NotNull String player) {
+    public void addMember(final String player) {
         this.getPlayers().add(Objects.requireNonNull(player, "player"));
     }
 
@@ -70,7 +78,6 @@ public class FakeTeam extends PlayerTeam {
         return this.getPlayers().remove(player);
     }
 
-    @NotNull
     public String getName() {
         return name;
     }
@@ -84,49 +91,94 @@ public class FakeTeam extends PlayerTeam {
     }
 
     @Override
-    public net.minecraft.network.chat.@NotNull Component getPlayerPrefix() {
+    public net.minecraft.network.chat.Component getPlayerPrefix() {
         return PaperAdventure.asVanilla(this.prefix);
     }
 
     @Override
-    public void setPlayerPrefix(net.minecraft.network.chat.Component component) {
+    public void setPlayerPrefix(net.minecraft.network.chat.@Nullable Component component) {
         setPrefix(PaperAdventure.asAdventure(component));
     }
 
     @Override
-    public net.minecraft.network.chat.@NotNull Component getPlayerSuffix() {
+    public net.minecraft.network.chat.Component getPlayerSuffix() {
         return PaperAdventure.asVanilla(this.suffix);
     }
 
     @Override
-    public void setPlayerSuffix(net.minecraft.network.chat.Component component) {
+    public void setPlayerSuffix(net.minecraft.network.chat.@Nullable Component component) {
         setSuffix(PaperAdventure.asAdventure(component));
     }
 
+    // These methods are overridden just in case, since the setters otherwise cause an NPE since we pass a null scoreboard.
     @Override
-    public Team.@NotNull Visibility getNameTagVisibility() {
+    public void setSeeFriendlyInvisibles(boolean seeFriendlyInvisibles) {
+        this.seeFriendlyInvisibles = seeFriendlyInvisibles;
+    }
+
+    @Override
+    public boolean canSeeFriendlyInvisibles() {
+        return this.seeFriendlyInvisibles;
+    }
+
+    @Override
+    public void setAllowFriendlyFire(boolean allowFriendlyFire) {
+        this.allowFriendlyFire = allowFriendlyFire;
+    }
+
+    @Override
+    public boolean isAllowFriendlyFire() {
+        return this.allowFriendlyFire;
+    }
+
+    @Override
+    public Visibility getDeathMessageVisibility() {
+        return this.deathMessageVisibility;
+    }
+
+    @Override
+    public void setDeathMessageVisibility(Visibility visibility) {
+        this.deathMessageVisibility = visibility;
+    }
+
+    @Override
+    public CollisionRule getCollisionRule() {
+        return this.collisionRule;
+    }
+
+    @Override
+    public void setCollisionRule(CollisionRule collisionRule) {
+        this.collisionRule = collisionRule;
+    }
+
+    @Override
+    public Team.Visibility getNameTagVisibility() {
         return this.visible ? Visibility.ALWAYS : Visibility.NEVER;
     }
 
     @Override
-    @NotNull
-    public ChatFormatting getColor() {
-        return this.computedNameFormatting;
+    public void setNameTagVisibility(Visibility visibility) {
+        this.visible = visibility == Visibility.ALWAYS;
     }
 
-    @NotNull
-    private ChatFormatting computeNameFormatting() {
+    @Override
+    public Optional<TeamColor> getColor() {
+        return Optional.ofNullable(this.computedNameFormatting);
+    }
+
+    @Nullable
+    private TeamColor computeNameFormatting() {
         if (this.nameFormattingOverride != null) {
-            return Objects.requireNonNullElse(PaperAdventure.asVanilla(this.nameFormattingOverride), ChatFormatting.RESET);
+            return Objects.requireNonNullElse(PaperAdventure.asVanilla(this.nameFormattingOverride), null);
         } else if (!Component.empty().equals(this.prefix)) {
 
             Style lastStyle = Style.empty();
             for (Component child : this.prefix.iterable(ComponentIteratorType.DEPTH_FIRST))
                 lastStyle = child.style();
 
-            return Optional.ofNullable(lastStyle.color()).map(NamedTextColor::nearestTo).map(PaperAdventure::asVanilla).orElse(ChatFormatting.RESET);
+            return Optional.ofNullable(lastStyle.color()).map(NamedTextColor::nearestTo).map(PaperAdventure::asVanilla).orElse(null);
         } else {
-            return ChatFormatting.RESET;
+            return null;
         }
     }
 
@@ -139,7 +191,7 @@ public class FakeTeam extends PlayerTeam {
         return this.prefix;
     }
 
-    public void setPrefix(@NotNull Component prefix) {
+    public void setPrefix(Component prefix) {
         this.prefix = prefix;
         this.computedNameFormatting = computeNameFormatting();
     }
