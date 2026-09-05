@@ -11,6 +11,9 @@ import java.util.regex.Pattern;
 public class Colors {
     private static final Map<String, String> LEGACY_LOOKUP = new HashMap<>();
     private static final Pattern LEGACY_PATTERN = Pattern.compile("[§&][0-9a-fk-or]");
+    private static final Pattern LEGACY_RGB = Pattern.compile(
+            "[§&]x[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])"
+    );
 
     public static Component miniMessage(final String text) {
         return MiniMessage.miniMessage().deserialize(text);
@@ -21,14 +24,16 @@ public class Colors {
     }
 
     public static String translateLegacyCharacters(String input) {
-        final Matcher matcher = LEGACY_PATTERN.matcher(input);
+        String translatedInput = LEGACY_RGB.matcher(input)
+                .replaceAll("<#$1$2$3$4$5$6>");
+        final Matcher matcher = LEGACY_PATTERN.matcher(translatedInput);
 
         while (matcher.find()) {
             String legacy = matcher.group();
-            input = input.replace(legacy, LEGACY_LOOKUP.getOrDefault(legacy.substring(1), legacy));
+            translatedInput = translatedInput.replace(legacy, LEGACY_LOOKUP.getOrDefault(legacy.substring(1), legacy));
         }
 
-        return input;
+        return translatedInput;
     }
 
     public static final String DARK_RED = "<dark_red>";
