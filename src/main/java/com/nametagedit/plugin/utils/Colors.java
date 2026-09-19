@@ -14,6 +14,7 @@ public class Colors {
     private static final Pattern LEGACY_RGB = Pattern.compile(
             "[§&]x[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])[§&]([0-9a-fA-F])"
     );
+    private static final Pattern LEGACY_SHORT_RGB = Pattern.compile("[§&]#([0-9a-fA-F]{6})");
 
     public static Component miniMessage(final String text) {
         return MiniMessage.miniMessage().deserialize(text);
@@ -24,7 +25,9 @@ public class Colors {
     }
 
     public static String translateLegacyCharacters(String input) {
-        String translatedInput = LEGACY_RGB.matcher(input)
+        String translatedInput = LEGACY_SHORT_RGB.matcher(input)
+                .replaceAll("<#$1>");
+        translatedInput = LEGACY_RGB.matcher(translatedInput)
                 .replaceAll("<#$1$2$3$4$5$6>");
         final Matcher matcher = LEGACY_PATTERN.matcher(translatedInput);
 
